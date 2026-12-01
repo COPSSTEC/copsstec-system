@@ -467,6 +467,16 @@ def download_certificate(
     certificate = use_case.repository.get_certificate(certificate_id)
     if certificate is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Certificado no encontrado.")
+    try:
+        # Rebuild older stored PDFs so downloads pick up the current certificate design.
+        certificate = use_case.generate_certificate(certificate.course_inscription_id)
+    except AttendanceRequiredError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Debes marcar asistencia antes de descargar el certificado.",
+        ) from exc
+    except CourseNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inscripción no encontrada.") from exc
     if is_remote_url(certificate.pdf_path):
         return remote_file_response(
             certificate.pdf_path,

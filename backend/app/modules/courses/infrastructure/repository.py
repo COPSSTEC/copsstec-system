@@ -575,7 +575,20 @@ class CourseRepository:
     ) -> CourseCertificate:
         existing = self.get_certificate_by_inscription(inscription_id)
         if existing is not None:
-            return existing
+            row = self.session.execute(
+                text(
+                    """
+                    UPDATE course_certificates
+                    SET pdf_path = :pdf_path,
+                        updated_at = :now
+                    WHERE id = :certificate_id
+                    RETURNING *
+                    """,
+                ),
+                {"pdf_path": pdf_path, "now": _now(), "certificate_id": existing.id},
+            ).mappings().one()
+            self.session.commit()
+            return self._build_certificate(row)
 
         row = self.session.execute(
             text(

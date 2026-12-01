@@ -382,10 +382,6 @@ class ManageCourseInscriptionsUseCase:
         if inscription.attended_at is None:
             raise AttendanceRequiredError()
 
-        existing = self.repository.get_certificate_by_inscription(inscription_id)
-        if existing is not None:
-            return existing
-
         course = self.repository.get_course(inscription.course_id)
         if course is None:
             raise CourseNotFoundError()
