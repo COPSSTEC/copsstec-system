@@ -69,10 +69,11 @@ CRITERIO-1.3: textos extensos
 ```
 
 ### Reglas de Negocio
-1. Se conservan los datos, el código y las condiciones de emisión del certificado actuales.
-2. El fondo se escala para cubrir la página del PDF sin franjas blancas, manteniendo la orientación y proporción del arte.
-3. Los campos de texto deben caber en áreas seguras de la plantilla para valores cortos y extensos.
-4. El certificado se genera por el backend y debe incluir el recurso de fondo también en entornos desplegados; no depender de una ruta local exclusiva del frontend en producción.
+1. El correo de certificado adjunta los mismos bytes recién generados para el PDF, con su nombre de archivo de certificado.
+2. Se conservan los datos, el código y las condiciones de emisión del certificado actuales.
+3. El fondo se escala para cubrir la página del PDF sin franjas blancas, manteniendo la orientación y proporción del arte.
+4. Los campos de texto deben caber en áreas seguras de la plantilla para valores cortos y extensos.
+5. El certificado se genera por el backend y debe incluir el recurso de fondo también en entornos desplegados; no depender de una ruta local exclusiva del frontend en producción.
 
 ---
 
@@ -107,10 +108,12 @@ Sin cambios de interfaz requeridos. Los botones actuales de descarga continúan 
 #### Implementación
 - [x] Revisar el generador de certificados existente y definir dimensiones/áreas de texto según el arte de fondo.
 - [x] Integrar `fondo.webp` como fondo completo del certificado en generación backend y asegurar disponibilidad en despliegues.
+- [x] Adjuntar al correo los mismos bytes generados para el certificado, sin volver a leer una ruta o URL anterior.
 - [x] Ajustar nombre, título y demás textos variables para que entren en sus áreas sin recorte ni solapamiento.
 
 #### Tests Backend
 - [x] Cubrir el PDF válido con fondo y los datos existentes.
+- [x] Cubrir el envío del correo y confirmar que adjunta el PDF recién generado.
 - [x] Cubrir nombres y títulos largos y verificar páginas y contenido PDF.
 - [x] Renderizar ejemplos representativos y revisar visualmente alineación y legibilidad.
 

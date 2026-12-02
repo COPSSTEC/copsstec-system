@@ -103,6 +103,8 @@ def _course_email(
     body: str,
     extra: dict | None = None,
     attachment_path: str | None = None,
+    attachment_content: bytes | None = None,
+    attachment_filename: str | None = None,
 ) -> EmailMessage:
     context = _course_email_context(course, inscription, extra) if course else {
         "nombres": inscription.names,
@@ -114,6 +116,8 @@ def _course_email(
         body=body,
         attachment_path=attachment_path,
         template_key=template_key,
+        attachment_content=attachment_content,
+        attachment_filename=attachment_filename,
         context=context,
     )
 
@@ -375,7 +379,10 @@ class ManageCourseInscriptionsUseCase:
 
         return inscription
 
-    def generate_certificate(self, inscription_id: int) -> CourseCertificate:
+    def _generate_certificate_file(
+        self,
+        inscription_id: int,
+    ) -> tuple[CourseCertificate, bytes]:
         inscription = self.repository.get_inscription(inscription_id)
         if inscription is None:
             raise CourseNotFoundError()
@@ -389,13 +396,17 @@ class ManageCourseInscriptionsUseCase:
         certificate_code = f"CUR-{course.id}-{inscription.id:06d}"
         pdf = self.certificate_generator.generate(course, inscription, certificate_code)
         pdf_path = self.storage.save_certificate_pdf(course.id, certificate_code, pdf)
-
-        return self.repository.upsert_certificate(
+        certificate = self.repository.upsert_certificate(
             course_id=course.id,
             inscription_id=inscription.id,
             certificate_code=certificate_code,
             pdf_path=pdf_path,
         )
+        return certificate, pdf
+
+    def generate_certificate(self, inscription_id: int) -> CourseCertificate:
+        certificate, _pdf = self._generate_certificate_file(inscription_id)
+        return certificate
 
     def send_certificates(
         self,
@@ -409,7 +420,7 @@ class ManageCourseInscriptionsUseCase:
 
         for inscription_id in inscription_ids:
             try:
-                certificate = self.generate_certificate(inscription_id)
+                certificate, certificate_pdf = self._generate_certificate_file(inscription_id)
                 inscription = self.repository.get_inscription(inscription_id)
                 if inscription is None or inscription.course_id != course_id:
                     skipped += 1
@@ -424,6 +435,8 @@ class ManageCourseInscriptionsUseCase:
                         subject="Certificado de curso COPSSTEC",
                         body="Adjuntamos tu certificado de participación.",
                         attachment_path=certificate.pdf_path,
+                        attachment_content=certificate_pdf,
+                        attachment_filename=f"{certificate.certificate_code}.pdf",
                     ),
                 )
                 self.repository.mark_certificate_sent(certificate.id, sent_by)
